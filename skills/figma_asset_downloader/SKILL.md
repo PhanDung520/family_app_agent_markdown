@@ -1,45 +1,46 @@
 ---
 name: Figma Asset Downloader
-description: Tải và lưu file vật lý (SVG, PNG) từ Figma MCP và ghi vào dự án (Hỗ trợ Flutter Micro-app & Kotlin/Android).
+description: Tải và lưu file vật lý (SVG, PNG) từ Figma MCP và sử dụng các component dùng chung (Flutter Micro-app & Kotlin/Android).
 ---
 
-# Figma Asset Downloader
+# Figma Asset Downloader & Component Handler
 
-Skill này giúp Agent tự động tải tài liệu thiết kế (ảnh, icon) từ Figma về máy, hỗ trợ kiến trúc Micro-app Flutter (flutter_gen) và Kotlin (Android).
+Skill này giúp Agent tự động tải tài liệu thiết kế (ảnh, icon) từ Figma và áp dụng đúng các component UI dùng chung trong dự án (Android/Flutter).
 
-## Hướng dẫn sử dụng
+## 1. Tải và Lưu File Vật Lý (Assets)
 
-Khi nhận được URL từ Figma MCP (qua công cụ `get_design_context` hoặc `get_screenshot`), hãy thực hiện các bước sau:
+Khi nhận được URL từ Figma MCP (qua `get_design_context` hoặc `get_screenshot`), hãy thực hiện:
 
-1.  **Xác định Project mục tiêu**:
-    -   **Kotlin/Android**: Ví dụ `massko_launcher`.
-    -   **Flutter Micro-app**: Xác định micro-app cụ thể (ví dụ: `family_app_ma_hi_joystar`, `family_app_ma_massko`, `family_app_ma_ai_camera`).
+### Bước 1: Xác định Project mục tiêu
+- **Kotlin/Android**: Ví dụ `massko_launcher`.
+- **Flutter Micro-app**: Xác định micro-app (ví dụ: `family_app_ma_hi_joystar`, `family_app_ma_massko`, `family_app_ma_ai_camera`).
 
-2.  **Xác định vị trí lưu trữ và tên file**:
-    -   **Kotlin (Android)**: `.../app/src/main/res/drawable/`.
-    -   **Flutter Micro-app**: `.../assets/images/` hoặc `.../assets/icons/`.
-        -   *Ghi chú*: Luôn dùng `snake_case` (ví dụ: `ic_back_button.svg`).
+### Bước 2: Tải file bằng PowerShell
+- **Flutter Micro-app**: Lưu vào `[micro_app_name]/assets/images/`.
+- **Kotlin (Android)**: Lưu vào `massko_launcher/app/src/main/res/drawable/` (tên file toàn chữ thường).
 
-3.  **Tải file bằng PowerShell**:
-    -   **Cho Flutter**:
-        ```powershell
-        powershell -c "New-Item -ItemType Directory -Force -Path 'family_app_ma_hi_joystar/assets/images'; Invoke-WebRequest -Uri 'FIGMA_URL' -OutFile 'family_app_ma_hi_joystar/assets/images/filename.png'"
-        ```
+### Bước 3: Cập nhật code & Cú pháp sử dụng
+- **Flutter**: Phải chạy build_runner: `cd PATH_TO_MICRO_APP; fvm dart run build_runner build --delete-conflicting-outputs`.
+- **Sử dụng trong code**: `Assets.icons.[filename].[micro_app_suffix]()` (ví dụ: `.hiJoystar()`, `.massko()`, `.aiCamera()`).
 
-4.  **Cập nhật code (Chỉ dành cho Flutter Micro-app)**:
-    Sau khi tải asset mới, bạn **PHẢI** thực hiện:
-    -   **Chạy Build Runner**: Để `flutter_gen` cập nhật code.
-        ```powershell
-        cd PATH_TO_MICRO_APP; fvm dart run build_runner build --delete-conflicting-outputs
-        ```
-    -   **Cách sử dụng**: Trong code Flutter, sử dụng thông qua class `Assets`:
-        -   Ví dụ: `Assets.icons.exampleIconSvg.hiJoystar()` hoặc `.massko()`, `.aiCamera()` tùy theo micro-app.
+---
 
-5.  **Kiểm tra**: Xác thực file đã được ghi thành công bằng `list_dir`.
+## 2. Xử lý Ảnh Từ Network (Remote Resources)
 
-## Quy tắc đặt tên và định dạng
+Nếu thiết kế yêu cầu sử dụng URL ảnh từ mạng thay vì file tĩnh, hãy sử dụng các component dùng chung sau:
 
-- **Icon**: Ưu tiên `.svg` để giữ độ sắc nét.
-- **Image**: Dùng `.png` hoặc `.jpg`.
-- **Android Drawable**: Phải tuân thủ quy tắc toàn chữ thường và bắt đầu bằng ký tự.
-- **Đồng bộ**: Đảm bảo tệp mới tải về được tích hợp vào hệ thống tài nguyên của dự án đúng cách.
+### Cho Kotlin (Android)
+- **Component**: `NetworkImage.Avatar` (cho ảnh đại diện) hoặc `NetworkImage.Image` (cho ảnh thông thường).
+- **Vị trí Component**: Các compose tái sử dụng nằm tại:
+  - `massko_launcher/app/src/main/java/com/masscom/elder/custom_widgets`
+
+### Cho Flutter (Micro-app)
+- **Component**: `NetworkImageWidget.avatar` (cho ảnh đại diện) hoặc `NetworkImageWidget.image` (cho ảnh thông thường).
+- **Vị trí Component**: Tìm trong thư mục `custom_widgets` nằm bên trong từng micro-app tương ứng.
+
+---
+
+## 3. Quy tắc đặt tên và đồng bộ
+- **Snake Case**: Luôn dùng `snake_case` cho tên file thiết kế.
+- **Android Naming**: Tên drawable phải tuân thủ quy tắc của Android (chữ thường, không có ký tự đặc biệt ngoài `_`).
+- **Clean up**: Đảm bảo tệp mới tải về được tích hợp vào hệ thống tài nguyên của dự án đúng cách.
